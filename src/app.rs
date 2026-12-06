@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use crate::engine::engine::AudioEngine;
 use crate::log;
 use crate::theme::{ResolvedTheme, ThemeKey, ThemeRegistry};
 use crate::widgets::commandline::CommandLine;
@@ -14,11 +15,15 @@ use ratatui::{
     style::Style,
 };
 
+const BLOCK_SIZE: usize = 16;
+const MAX_TRACKS: usize = 16;
+
 pub struct App {
-    pub running: bool,
-    pub input: Input,
-    pub windows: WindowManager,
-    pub theme: ResolvedTheme,
+    running: bool,
+    input: Input,
+    windows: WindowManager,
+    theme: ResolvedTheme,
+    engine: AudioEngine,
 }
 
 impl App {
@@ -35,6 +40,7 @@ impl App {
             input: Input::default(),
             windows: WindowManager::new(),
             theme,
+            engine: AudioEngine::new(BLOCK_SIZE, MAX_TRACKS),
         }
     }
 

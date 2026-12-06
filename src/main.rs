@@ -4,6 +4,7 @@ mod windowpanes;
 mod widgets;
 mod theme;
 mod log;
+mod engine;
 
 use app::App;
 use color_eyre::eyre::Result;
