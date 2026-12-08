@@ -1,12 +1,13 @@
 use std::time::Duration;
 
-use crate::engine::engine::AudioEngine;
-use crate::log;
+use crate::engine::{ track::Track, engine::AudioEngine };
+use crate::model::renderctx::RenderCtx;
 use crate::theme::{ResolvedTheme, ThemeKey, ThemeRegistry};
 use crate::widgets::commandline::CommandLine;
 use crate::windowpanes::window::{WindowManager, WindowPaneType};
-use crate::input::{Input, ResolvedCommand, EditorCommand};
-use color_eyre::eyre::{Ok, Result};
+use crate::input::{EditorCommand, Input, ProjectCommand, ResolvedCommand};
+use crate::model::project::Project;
+use crate::log;
 
 use ratatui::{
     DefaultTerminal, Frame,
@@ -14,6 +15,7 @@ use ratatui::{
     layout::{ Direction, Layout, Constraint },
     style::Style,
 };
+use color_eyre::eyre::{Ok, Result};
 
 const BLOCK_SIZE: usize = 16;
 const MAX_TRACKS: usize = 16;
@@ -24,6 +26,8 @@ pub struct App {
     windows: WindowManager,
     theme: ResolvedTheme,
     engine: AudioEngine,
+
+    current_project: Project,
 }
 
 impl App {
@@ -41,6 +45,8 @@ impl App {
             windows: WindowManager::new(),
             theme,
             engine: AudioEngine::new(BLOCK_SIZE, MAX_TRACKS),
+
+            current_project: Project::new()
         }
     }
 
@@ -93,9 +99,21 @@ impl App {
             EditorCommand::Theme(theme) => {
                 log::log(format!("TODO: Set theme to \"{}\"", theme), log::LogLevel::INFO);
             }
+            EditorCommand::Project(cmd) => {
+            }
             
             _ => ()
         };
+    }
+
+    fn handle_project_command(&mut self, command: ProjectCommand) {
+        match command {
+            ProjectCommand::AddChannel { instrument } => {
+                let id = self.current_project.next_track_id();
+                let track = Track::new(instrument, BLOCK_SIZE);
+                self.engine.add_track(id, Box::new(track));
+            }
+        }
     }
 
     fn render(&mut self, frame: &mut Frame) {
@@ -111,10 +129,13 @@ impl App {
                 Constraint::Length(1),
             ])
             .split(frame.area());
+        
+        // TODO: Probably shouldn't recreate every frame
+        let ctx = RenderCtx { theme: &self.theme, project: &self.current_project };
 
         CommandLine::render(frame, base_layout[1], &self.input, &self.theme);
 
-        self.windows.render_layout(frame, base_layout[0], &self.theme);
+        self.windows.render_layout(frame, base_layout[0], &ctx);
     }
 
     pub fn get_style(&self, key: ThemeKey) -> Style {

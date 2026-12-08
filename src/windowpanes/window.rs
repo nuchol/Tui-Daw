@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
 use crate::input::{EditorCommand, LocalCommand, UniversalCommand};
+use crate::model::renderctx::RenderCtx;
 use crate::theme::ResolvedTheme;
 use crate::windowpanes::splashscreen::SplashScreen;
 use ratatui::widgets::Clear;
@@ -15,7 +16,7 @@ pub trait Window {
         frame: &mut Frame,
         area: Rect,
         focused: bool,
-        theme: &ResolvedTheme
+        ctx: RenderCtx,
     );
     fn handle_universal(&mut self, cmd: UniversalCommand);
     fn handle_input(&mut self, cmd: LocalCommand) -> Option<EditorCommand>;
@@ -132,7 +133,7 @@ impl WindowManager {
         false
     }
 
-    pub fn render_layout(&mut self, frame: &mut Frame, area: Rect, theme: &ResolvedTheme) {
+    pub fn render_layout(&mut self, frame: &mut Frame, area: Rect, ctx: RenderCtx) {
         let popup_id = self.popup_stack.last().copied();
         let focused = popup_id.or(self.focused);
 
@@ -143,7 +144,7 @@ impl WindowManager {
             area,
             &mut self.windows,
             focused,
-            theme,
+            ctx,
         );
 
         if self.popup_stack.is_empty() { return; }
@@ -151,11 +152,11 @@ impl WindowManager {
         let popup = self.windows.get_mut(&popup_id.unwrap()).unwrap();
 
         let popup_area = ResolvedTheme::centered_rect(50, 50, area);
-        let block = theme.window_border(popup.title(), focused == popup_id);
+        let block = ctx.theme.window_border(popup.title(), focused == popup_id);
 
         frame.render_widget(Clear, popup_area);
         frame.render_widget(&block, popup_area);
-        popup.render(frame, block.inner(popup_area), true, theme);
+        popup.render(frame, block.inner(popup_area), true, ctx);
     }
 
     fn do_render_layout(
@@ -164,7 +165,7 @@ impl WindowManager {
         area: Rect,
         windows: &mut HashMap<usize, Box<dyn Window>>,
         focused: Option<usize>,
-        theme: &ResolvedTheme,
+        ctx: RenderCtx,
     ) {
         match node {
             LayoutNode::Window(id) => {
@@ -175,7 +176,7 @@ impl WindowManager {
                 // frame.render_widget(&block, area);
                 //
                 // window.render(frame, block.inner(area), is_focused, theme);
-                window.render(frame, area, is_focused, theme);
+                window.render(frame, area, is_focused, ctx);
             },
 
             LayoutNode::Split { direction, ratio, first, second } => {
@@ -188,10 +189,10 @@ impl WindowManager {
                     ])
                     .split(area);
 
-                frame.render_widget(theme.divider(direction), layout[1]);
+                frame.render_widget(ctx.theme.divider(direction), layout[1]);
 
-                Self::do_render_layout(frame, &first,  layout[0], windows, focused, theme);
-                Self::do_render_layout(frame, &second, layout[2], windows, focused, theme);
+                Self::do_render_layout(frame, &first,  layout[0], windows, focused, ctx);
+                Self::do_render_layout(frame, &second, layout[2], windows, focused, ctx);
             }
         }
     }

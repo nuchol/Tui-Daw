@@ -5,6 +5,9 @@ mod widgets;
 mod theme;
 mod log;
 mod engine;
+mod model;
+mod dsp;
+mod instruments;
 
 use app::App;
 use color_eyre::eyre::Result;

@@ -1,4 +1,6 @@
 use crate::windowpanes::window::Window;
+
+use crate::windowpanes::channelrack::ChannelRack;
 use crate::windowpanes::pianoroll::PianoRoll;
 
 pub enum WindowRegistryEntry {
@@ -21,6 +23,11 @@ pub fn get_window_registry() -> Vec<WindowRegistryEntry> {
                 WindowRegistryEntry::Window {
                     name: "Piano Roll",
                     create: || Box::new(PianoRoll::new()),
+                },
+
+                WindowRegistryEntry::Window {
+                    name: "Channel Rack",
+                    create: || Box::new(ChannelRack::new()),
                 },
             ],
         },

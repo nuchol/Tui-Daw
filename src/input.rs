@@ -77,10 +77,15 @@ pub enum EditorCommand {
         window: Box<dyn Window>,
     },
     Theme(String),
+    Project(ProjectCommand),
     Quit,
     // Yank { count: u32, motion: Motion },
     // Paste { count: u32, motion: Motion },
     // Delete { count: u32, motion: Motion },
+}
+
+pub enum ProjectCommand {
+    AddChannel { instrument: Box<dyn Instrument> },
 }
 
 pub enum UniversalCommand {
