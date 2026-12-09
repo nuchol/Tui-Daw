@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use crate::input::{EditorCommand, LocalCommand, UniversalCommand};
-use crate::model::renderctx::RenderCtx;
+use crate::model::viewctx::ViewCtx;
 use crate::theme::ResolvedTheme;
 use crate::windowpanes::splashscreen::SplashScreen;
 use ratatui::widgets::Clear;
@@ -16,10 +16,10 @@ pub trait Window {
         frame: &mut Frame,
         area: Rect,
         focused: bool,
-        ctx: RenderCtx,
+        ctx: ViewCtx,
     );
-    fn handle_universal(&mut self, cmd: UniversalCommand);
-    fn handle_input(&mut self, cmd: LocalCommand) -> Option<EditorCommand>;
+    fn handle_universal(&mut self, cmd: UniversalCommand, ctx: ViewCtx);
+    fn handle_input(&mut self, cmd: LocalCommand, ctx: ViewCtx) -> Option<EditorCommand>;
 }
 
 pub enum LayoutNode {
@@ -133,7 +133,7 @@ impl WindowManager {
         false
     }
 
-    pub fn render_layout(&mut self, frame: &mut Frame, area: Rect, ctx: RenderCtx) {
+    pub fn render_layout(&mut self, frame: &mut Frame, area: Rect, ctx: ViewCtx) {
         let popup_id = self.popup_stack.last().copied();
         let focused = popup_id.or(self.focused);
 
@@ -165,7 +165,7 @@ impl WindowManager {
         area: Rect,
         windows: &mut HashMap<usize, Box<dyn Window>>,
         focused: Option<usize>,
-        ctx: RenderCtx,
+        ctx: ViewCtx,
     ) {
         match node {
             LayoutNode::Window(id) => {
@@ -226,17 +226,17 @@ impl WindowManager {
         None
     }
 
-    pub fn handle_universal(&mut self, cmd: UniversalCommand) {
+    pub fn handle_universal(&mut self, cmd: UniversalCommand, ctx: ViewCtx) {
         let focused = self.get_focused_mut();
         if let Some(window) = focused {
-            window.handle_universal(cmd);
+            window.handle_universal(cmd, ctx);
         }
     }
 
-    pub fn handle_input(&mut self, cmd: LocalCommand) -> Option<EditorCommand> {
+    pub fn handle_input(&mut self, cmd: LocalCommand, ctx: ViewCtx) -> Option<EditorCommand> {
         let focused = self.get_focused_mut();
         if let Some(window) = focused {
-            return window.handle_input(cmd);
+            return window.handle_input(cmd, ctx);
         }
 
         None

@@ -51,8 +51,12 @@
 // ⠀⠀⠤⢆⠆⠈⠉⠳⠤⣄⡀⠀⠀⠀⠙⢻⣿⣿⠿⠿⠿⢻⣿⠙⠇
 // ⠠⠤⠀⣉⣁⣢⣄⣀⣀⣤⣿⠷⠦⠤⣠⡶⠿⣟⠀⠀⠀⠀⠻⡀⠀
 // ⠀⠀⠔⠋⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠃⠃⠉⠉⠛⠛⠿⢷⡶⠀⠀
-use crate::{theme::{ResolvedTheme, ThemeKey}, windowpanes::window::Window};
-use crate::input::{EditorCommand, LocalCommand};
+use crate::{
+    model::viewctx::ViewCtx,
+    theme::{ResolvedTheme, ThemeKey},
+    windowpanes::window::Window,
+    input::{EditorCommand, LocalCommand, UniversalCommand}
+};
 
 use ratatui::{
     Frame,
@@ -99,7 +103,7 @@ impl Window for SplashScreen {
         frame: &mut Frame,
         area: Rect,
         focused: bool,
-        theme: &ResolvedTheme,
+        ctx: ViewCtx 
     ) {
         let icon_lines = ICON.trim_matches('\n').lines().count();
         let title_lines = TITLE.trim_matches('\n').lines().count();
@@ -117,23 +121,23 @@ impl Window for SplashScreen {
         frame.render_widget(Paragraph::new(
             Text::from(ICON.trim_matches('\n')))
             .alignment(Alignment::Center)
-            .style(theme.get(ThemeKey::Normal)),
+            .style(ctx.theme.get(ThemeKey::Normal)),
             chunks[0]
         );
 
         frame.render_widget(Paragraph::new(
             Text::from(TITLE.trim_matches('\n')))
             .alignment(Alignment::Center)
-            .style(theme.get(ThemeKey::Normal)),
+            .style(ctx.theme.get(ThemeKey::Normal)),
             chunks[2]
         );
     }
 
-    fn handle_input(&mut self, cmd: LocalCommand) -> Option<EditorCommand> {
+    fn handle_input(&mut self, cmd: LocalCommand, ctx: ViewCtx) -> Option<EditorCommand> {
         None
     }
 
-    fn handle_universal(&mut self, cmd: crate::input::UniversalCommand) {
+    fn handle_universal(&mut self, cmd: UniversalCommand, ctx: ViewCtx) {
         
     }
 }

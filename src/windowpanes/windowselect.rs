@@ -1,6 +1,7 @@
 use crate::{
-    input::{Dir, Operator, UniversalCommand},
-    theme::{ResolvedTheme, ThemeKey},
+    input::{Dir, UniversalCommand},
+    model::viewctx::ViewCtx,
+    theme::{ThemeKey},
     widgets::tree::{
         node::{NodeId, NodeKind},
         state::TreeState,
@@ -76,7 +77,7 @@ impl Window for WindowSelect {
         frame: &mut Frame,
         area: Rect,
         focused: bool,
-        theme: &ResolvedTheme
+        ctx: ViewCtx 
     ) {
         let layout = Layout::default()
             .direction(Direction::Vertical)
@@ -90,18 +91,18 @@ impl Window for WindowSelect {
         frame.render_widget(Paragraph::new("Lorum Ipsum")
             .centered(), layout[0]);
         frame.render_stateful_widget(
-            TreeWidget::new(theme)
+            TreeWidget::new(ctx.theme)
                 .collapsed_icon("")
                 .expanded_icon("")
                 .leaf_icon("󰎄")
-                .branch_style(theme.get(ThemeKey::FileTreeDir))
-                .leaf_style(theme.get(ThemeKey::FileTreeWindow)),
+                .branch_style(ctx.theme.get(ThemeKey::FileTreeDir))
+                .leaf_style(ctx.theme.get(ThemeKey::FileTreeWindow)),
             layout[1], &mut self.tree_state);
 
         // "", "", "󰉖", "󰷏",
     }
 
-    fn handle_input(&mut self, cmd: LocalCommand) -> Option<EditorCommand> {
+    fn handle_input(&mut self, cmd: LocalCommand, ctx: ViewCtx) -> Option<EditorCommand> {
         match cmd {
             LocalCommand::KeyPress { count, key } => match key {
                 KeyCode::Enter => {
@@ -123,7 +124,7 @@ impl Window for WindowSelect {
         }
     }
 
-    fn handle_universal(&mut self, cmd: UniversalCommand) {
+    fn handle_universal(&mut self, cmd: UniversalCommand, ctx: ViewCtx) {
         match cmd {
             UniversalCommand::Vertical { count, dir } => {
                 if dir == Dir::Backward {

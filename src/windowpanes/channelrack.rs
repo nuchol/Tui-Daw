@@ -1,45 +1,27 @@
 use ratatui::{
     Frame,
     layout::Rect,
+    crossterm::event::KeyCode,
 };
 
 use crate::{
-    input::{EditorCommand, LocalCommand, UniversalCommand},
-    theme::ResolvedTheme,
+    input::{EditorCommand, LocalCommand, UniversalCommand, ProjectCommand},
+    model::viewctx::ViewCtx,
     windowpanes::window::Window,
+    log::{log, LogLevel},
+    instruments::synth::{Params, Synth}
 };
 
-struct Channel {
-    mute: bool,
-    solo: bool,
-    track_id: u32,
-    name: String,
-}
-
-impl Channel {
-    fn new() -> Self {
-        let track_id = 
-        Self {
-            mute: false,
-            solo: false,
-            track_id,
-            name: format!("Placeholder track {}", track_id.to_str()),
-        }
-    }
-}
-
-pub struct ChannelRack {
-    channels: Vec<Channel>,
-}
-
+pub struct ChannelRack;
 impl ChannelRack {
     pub fn new() -> Self {
-        Self { channels: Vec::new() }
+        Self
     }
 
-    pub fn add_channel(&mut self) {
-        let c = Channel {};
-        self.channels.push();
+    pub fn add_channel(&mut self, ctx: ViewCtx) -> ProjectCommand {
+        // TODO: TEMP
+        let inst = Synth::new(16, Params::default(), ctx.project.sample_rate());
+        ProjectCommand::AddChannel { instrument: Box::new(inst) }
     }
 }
 
@@ -50,26 +32,36 @@ impl Window for ChannelRack {
         frame: &mut Frame,
         area: Rect,
         focused: bool,
-        theme: &ResolvedTheme
+        ctx: ViewCtx
     ) {
-        // frame.render_stateful_widget(
-        //     PianoRollWidget::new(theme),
-        //     area,
-        //     self,
-        // );
+
     }
     
-    fn handle_universal(&mut self, cmd: UniversalCommand) {
+    fn handle_universal(&mut self, cmd: UniversalCommand, ctx: ViewCtx) {
         match cmd {
             UniversalCommand::Horizontal { count, dir } => (),
             UniversalCommand::Vertical { count, dir } => (),
-            UniversalCommand::Next { count, dir } => (),
+            UniversalCommand::Next { count, dir } => {
+            },
 
             _ => ()
         }
     }
 
-    fn handle_input(&mut self, cmd: LocalCommand) -> Option<EditorCommand> {
-        None
+    fn handle_input(&mut self, cmd: LocalCommand, ctx: ViewCtx) -> Option<EditorCommand> {
+        match cmd {
+            LocalCommand::KeyPress { count, key } => {
+                match key {
+                    KeyCode::Enter => {
+                        log("Adding channel", LogLevel::INFO);
+                        Some(EditorCommand::Project(self.add_channel(ctx)))
+                    }
+                
+                    _ => None
+                }
+            }
+
+            _ => None
+        }
     }
 }

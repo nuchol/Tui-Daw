@@ -1,8 +1,8 @@
 use ratatui::crossterm::event::KeyCode;
 use ratatui::layout::Direction;
-use std::collections::HashMap;
 use std::fmt;
 
+use crate::engine::processors::Instrument;
 use crate::log;
 use crate::windowpanes::{
     window::{Window, WindowPaneType},
@@ -85,7 +85,9 @@ pub enum EditorCommand {
 }
 
 pub enum ProjectCommand {
-    AddChannel { instrument: Box<dyn Instrument> },
+    AddChannel{ instrument: Box<dyn Instrument> },
+    SetChannelInstrument { track_id: u32, instrument: Box<dyn Instrument> },
+    DeleteChannel(u32),
 }
 
 pub enum UniversalCommand {

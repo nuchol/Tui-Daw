@@ -1,6 +1,6 @@
 use std::sync::mpsc::{Receiver, Sender};
 
-use crate::engine::{engine::EngineCommand, track::Track};
+use crate::{engine::{engine::EngineCommand, track::Track}, log};
 
 // Lives on the autio thread
 pub struct AudioTread {
@@ -78,27 +78,38 @@ impl AudioTread {
         }
     }
 
-    pub fn handle_event(&mut self, cmd: EngineCommand) -> Option<u32> {
+    pub fn handle_event(&mut self, cmd: EngineCommand) {
+        log::log(format!("AudioThread cmd: {:?}", cmd), log::LogLevel::INFO);
         match cmd {
             EngineCommand::Note { track_id, event } => {
-                self.tracks[track_id as usize].handle_event(event);
+                if let Some(t) = &mut self.tracks[track_id as usize] {
+                    t.handle_event(event);
+                }
             },
 
             EngineCommand::AddTrack { track_id, track } => {
                 self.tracks[track_id as usize] = Some(*track);
-                return Some(self.tracks.len() as u32);
             },
             EngineCommand::RemoveTrack(id) => {
-                let t = self.tracks.swap_remove(id as usize);
-                let _ = self.garbage_tx.send(t);
+                if let Some(t) = self.tracks.swap_remove(id as usize) {
+                    let _ = self.garbage_tx.send(t);
+                }
             }
-            EngineCommand::TrackGain { track_id, gain } => {},
-
-            EngineCommand::Param { track_id, id, value } => {
-                self.tracks[track_id as usize].set_param(id, value);
+            EngineCommand::TrackGain { track_id, gain } => {
+                if let Some(t) = &mut self.tracks[track_id as usize] {
+                    t.set_gain(gain);
+                }
             },
+            EngineCommand::TrackInstrument { track_id, instrument } => {
+                if let Some(t) = &mut self.tracks[track_id as usize] {
+                    t.set_instrument(instrument);
+                }
+            }
+            EngineCommand::Param { track_id, id, value } => {
+                if let Some(t) = &mut self.tracks[track_id as usize] {
+                    t.set_param(id, value);
+                }
+            }
         };
-        
-        None
     }
 }

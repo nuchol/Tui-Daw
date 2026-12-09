@@ -1,1 +1,1 @@
-mod synth;
+pub mod synth;

@@ -7,7 +7,7 @@ use ratatui::{
 };
 
 use crate::{
-    input::{Input, Mode}, log, theme::{ResolvedTheme, ThemeKey}
+    input::{Input, Mode}, log, model::viewctx::ViewCtx, theme::{ResolvedTheme, ThemeKey}
 };
 
 pub struct CommandLine;
@@ -16,10 +16,10 @@ impl CommandLine {
         frame: &mut Frame,
         area: Rect,
         input: &Input,
-        theme: &ResolvedTheme,
+        ctx: ViewCtx,
     ) {
         frame.render_widget(Paragraph::new(
-            Self::format_line(input, area.width, theme)),
+            Self::format_line(input, area.width, ctx.theme)),
             area,
         );
     }

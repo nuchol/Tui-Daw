@@ -8,9 +8,10 @@ use ratatui::{
 
 use crate::{
     input::{Dir, EditorCommand, LocalCommand, UniversalCommand},
-    theme::{ResolvedTheme, ThemeKey},
-    windowpanes::window::Window,
     log::log,
+    model::viewctx::ViewCtx,
+    theme::{ResolvedTheme, ThemeKey},
+    windowpanes::window::Window
 };
 
 const MIDI_MAX: u8 = 127;
@@ -248,16 +249,16 @@ impl Window for PianoRoll {
         frame: &mut Frame,
         area: Rect,
         focused: bool,
-        theme: &ResolvedTheme
+        ctx: ViewCtx
     ) {
         frame.render_stateful_widget(
-            PianoRollWidget::new(theme),
+            PianoRollWidget::new(ctx),
             area,
             self,
         );
     }
     
-    fn handle_universal(&mut self, cmd: UniversalCommand) {
+    fn handle_universal(&mut self, cmd: UniversalCommand, ctx: ViewCtx) {
         let ticks_per_cell = (self.ticks_per_beat / self.cells_per_beat as u32) as i32;
         match cmd {
             UniversalCommand::Horizontal { count, dir } => {
@@ -284,7 +285,7 @@ impl Window for PianoRoll {
         }
     }
 
-    fn handle_input(&mut self, cmd: LocalCommand) -> Option<EditorCommand> {
+    fn handle_input(&mut self, cmd: LocalCommand, ctx: ViewCtx) -> Option<EditorCommand> {
         match cmd {
             LocalCommand::Operator { .. } => None,
             LocalCommand::KeyPress { count, key } => match key {
@@ -368,20 +369,20 @@ impl StatefulWidget for PianoRollWidget {
 
 
 impl PianoRollWidget {
-    pub fn new(theme: &ResolvedTheme) -> Self {
+    pub fn new(ctx: ViewCtx) -> Self {
         Self {
-            cursor_style: theme.get(ThemeKey::Cursor),
-            white_style: (theme.get(ThemeKey::PianoRollWhiteKey), 
-                theme.get(ThemeKey::PianoRollWhiteKeyPressed)),
-            black_style: (theme.get(ThemeKey::PianoRollBlackKey),
-                theme.get(ThemeKey::PianoRollBlackKeyPressed)),
-            bar_div_style: theme.get(ThemeKey::PianoRollBarSeparator),
-            beat_div_style: theme.get(ThemeKey::PianoRollBeatSeparator),
-            sub_div_style: theme.get(ThemeKey::PianoRollSubDivSeparator),
-            note_style: theme.get(ThemeKey::PianoRollNote),
-            note_accent_style: theme.get(ThemeKey::PianoRollNoteAccent),
-            selected_note_style: theme.get(ThemeKey::PianoRollNoteSelected),
-            selected_note_accent_style: theme.get(ThemeKey::PianoRollNoteSelectedAccent),
+            cursor_style: ctx.theme.get(ThemeKey::Cursor),
+            white_style: (ctx.theme.get(ThemeKey::PianoRollWhiteKey), 
+                ctx.theme.get(ThemeKey::PianoRollWhiteKeyPressed)),
+            black_style: (ctx.theme.get(ThemeKey::PianoRollBlackKey),
+                ctx.theme.get(ThemeKey::PianoRollBlackKeyPressed)),
+            bar_div_style: ctx.theme.get(ThemeKey::PianoRollBarSeparator),
+            beat_div_style: ctx.theme.get(ThemeKey::PianoRollBeatSeparator),
+            sub_div_style: ctx.theme.get(ThemeKey::PianoRollSubDivSeparator),
+            note_style: ctx.theme.get(ThemeKey::PianoRollNote),
+            note_accent_style: ctx.theme.get(ThemeKey::PianoRollNoteAccent),
+            selected_note_style: ctx.theme.get(ThemeKey::PianoRollNoteSelected),
+            selected_note_accent_style: ctx.theme.get(ThemeKey::PianoRollNoteSelectedAccent),
             white_names: true,
             black_names: false,
         }

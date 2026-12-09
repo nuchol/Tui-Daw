@@ -1,14 +1,29 @@
 use std::sync::mpsc::{ self, Receiver, Sender };
+use std::fmt::{self, write};
 
 use cpal::traits::{ DeviceTrait, HostTrait, StreamTrait };
-use crate::engine::{ processors::NoteEvent, track::Track, audio_thread::AudioTread };
+use crate::engine::{ audio_thread::AudioTread, processors::{Instrument, NoteEvent}, track::Track };
 
 pub enum EngineCommand {
     Note { track_id: u32, event: NoteEvent },
     Param { track_id: u32, id: u32, value: f32 },
     TrackGain { track_id: u32, gain: f32 },
+    TrackInstrument { track_id: u32, instrument: Box<dyn Instrument> },
     AddTrack {track_id: u32, track: Box<Track> },
     RemoveTrack(u32),
+}
+
+impl fmt::Debug for EngineCommand {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Note { .. } => write!(f, "Note"),
+            Self::Param { .. } => write!(f, "Param"),
+            Self::TrackGain { .. } => write!(f, "Gain"),
+            Self::TrackInstrument { .. } => write!(f, "Instrument"),
+            Self::AddTrack { .. } => write!(f, "+ Track"),
+            Self::RemoveTrack(..) => write!(f, "- Track"),
+        }
+    }
 }
 
 pub struct AudioEngine {
@@ -26,7 +41,6 @@ impl AudioEngine {
         let config = device.default_output_config().expect("no default config");
         let sample_rate = config.sample_rate().0 as f32;
         let channels = config.channels() as usize;
-        println!("{:?}", channels);
 
         let (cmd_tx, cmd_rx) = mpsc::channel::<EngineCommand>();
         let (garbage_tx, garbage_rx) = mpsc::channel::<Track>();
@@ -76,6 +90,10 @@ impl AudioEngine {
 
     pub fn set_track_gain(&self, track_id: u32, gain: f32) {
         self.send(EngineCommand::TrackGain { track_id, gain });
+    }
+
+    pub fn set_track_instrument(&self, track_id: u32, instrument: Box<dyn Instrument>) {
+        self.send(EngineCommand::TrackInstrument { track_id, instrument });
     }
 
     pub fn collect_garbage(&self) {

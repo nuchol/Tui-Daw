@@ -1,8 +1,8 @@
 use std::time::Duration;
 
 use crate::engine::{ track::Track, engine::AudioEngine };
-use crate::model::renderctx::RenderCtx;
-use crate::theme::{ResolvedTheme, ThemeKey, ThemeRegistry};
+use crate::model::{ viewctx::ViewCtx, channel::Channel };
+use crate::theme::{ResolvedTheme, ThemeRegistry};
 use crate::widgets::commandline::CommandLine;
 use crate::windowpanes::window::{WindowManager, WindowPaneType};
 use crate::input::{EditorCommand, Input, ProjectCommand, ResolvedCommand};
@@ -13,7 +13,6 @@ use ratatui::{
     DefaultTerminal, Frame,
     crossterm::event::{self, Event, KeyEvent, KeyEventKind, KeyCode},
     layout::{ Direction, Layout, Constraint },
-    style::Style,
 };
 use color_eyre::eyre::{Ok, Result};
 
@@ -39,19 +38,23 @@ impl App {
             .expect("Could not parse theme file");
         let theme = ResolvedTheme::from_registry(&theme_registry);
 
+        let engine = AudioEngine::new(BLOCK_SIZE, MAX_TRACKS);
+        let current_project = Project::new(engine.get_sample_rate());
+
         Self {
             running: true,
             input: Input::default(),
             windows: WindowManager::new(),
             theme,
-            engine: AudioEngine::new(BLOCK_SIZE, MAX_TRACKS),
+            engine,
 
-            current_project: Project::new()
+            current_project,
         }
     }
 
     pub fn run_loop(&mut self, mut terminal: DefaultTerminal) -> Result<()> {
         while self.running {
+
             if event::poll(Duration::from_millis(16))? &&
                 let Event::Key(key) = event::read()? {
                 self.handle_keyevent(key);
@@ -71,12 +74,14 @@ impl App {
             self.windows.pop_popup();
         }
 
+        let ctx = ViewCtx { theme: &self.theme, project: &self.current_project };
+
         if let Some(resolved) = self.input.handle_keypress(key.code) {
             match resolved {
                 ResolvedCommand::Editor(cmd) => self.execute_editor_command(cmd),
-                ResolvedCommand::Universal(cmd) => self.windows.handle_universal(cmd),
+                ResolvedCommand::Universal(cmd) => self.windows.handle_universal(cmd, ctx),
                 ResolvedCommand::Local(cmd) => {
-                    if let Some(editor_cmd) = self.windows.handle_input(cmd) {
+                    if let Some(editor_cmd) = self.windows.handle_input(cmd, ctx) {
                         self.execute_editor_command(editor_cmd);
                     }
                 }
@@ -100,6 +105,7 @@ impl App {
                 log::log(format!("TODO: Set theme to \"{}\"", theme), log::LogLevel::INFO);
             }
             EditorCommand::Project(cmd) => {
+                self.handle_project_command(cmd);
             }
             
             _ => ()
@@ -109,9 +115,21 @@ impl App {
     fn handle_project_command(&mut self, command: ProjectCommand) {
         match command {
             ProjectCommand::AddChannel { instrument } => {
-                let id = self.current_project.next_track_id();
                 let track = Track::new(instrument, BLOCK_SIZE);
+
+                let id = self.current_project.next_track_id();
+
+                let ch = Channel::new(id);
+                self.current_project.new_channel(ch);
                 self.engine.add_track(id, Box::new(track));
+            }
+
+            ProjectCommand::SetChannelInstrument { track_id, instrument } => {
+                self.engine.set_track_instrument(track_id, instrument);
+            }
+            
+            ProjectCommand::DeleteChannel(id) => {
+                self.engine.remove_track(id);
             }
         }
     }
@@ -130,15 +148,9 @@ impl App {
             ])
             .split(frame.area());
         
-        // TODO: Probably shouldn't recreate every frame
-        let ctx = RenderCtx { theme: &self.theme, project: &self.current_project };
+        let ctx = ViewCtx { theme: &self.theme, project: &self.current_project };
 
-        CommandLine::render(frame, base_layout[1], &self.input, &self.theme);
-
-        self.windows.render_layout(frame, base_layout[0], &ctx);
-    }
-
-    pub fn get_style(&self, key: ThemeKey) -> Style {
-        self.theme.get(key)
+        CommandLine::render(frame, base_layout[1], &self.input, ctx);
+        self.windows.render_layout(frame, base_layout[0], ctx);
     }
 }
