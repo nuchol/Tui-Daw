@@ -7,6 +7,7 @@ use crate::log;
 use crate::windowpanes::{
     window::{Window, WindowPaneType},
     windowselect::WindowSelect,
+    channelrack::ChannelRack,
 };
 
 #[derive(Default)]
@@ -122,6 +123,7 @@ pub struct Input {
 
     pub command_buffer: String,
     pub command_cursor: usize,
+    pub command_expanded: bool,
 }
 
 impl Input {
@@ -160,19 +162,24 @@ impl Input {
             return None;
         }
 
-        let action = match self.mode {
-            Mode::Normal => self.handle_normal_mode(key),
-            Mode::Insert => self.handle_insert_mode(key),
-            Mode::Command => self.handle_command_mode(key),
-            Mode::Visual => self.handle_visual_mode(key),
-        };
+        if !self.command_expanded {
+            let action = match self.mode {
+                Mode::Normal => self.handle_normal_mode(key),
+                Mode::Insert => self.handle_insert_mode(key),
+                Mode::Command => self.handle_command_mode(key),
+                Mode::Visual => self.handle_visual_mode(key),
+            };
 
-        if action.is_some() {
-            self.clear_op();
-            self.clear_command();
+            if action.is_some() {
+                self.clear_op();
+                self.clear_command();
+            }
+
+            self.resolve_action(action)
+        } else {
+            self.command_expanded = false;
+            None
         }
-
-        Self::resolve_action(action)
     }
 
     fn handle_normal_mode(&mut self, key: KeyCode) -> Option<InputAction> {
@@ -243,9 +250,9 @@ impl Input {
         return None;
     }
 
-    fn resolve_action(action: Option<InputAction>) -> Option<ResolvedCommand> {
+    fn resolve_action(&mut self, action: Option<InputAction>) -> Option<ResolvedCommand> {
         match action? {
-            InputAction::Command(cmd) => Self::resolve_command(cmd),
+            InputAction::Command(cmd) => self.resolve_command(cmd),
             InputAction::Editor(cmd) => Some(ResolvedCommand::Editor(cmd)),
             InputAction::Universal(cmd) => Some(ResolvedCommand::Universal(cmd)),
 
@@ -259,26 +266,34 @@ impl Input {
         }
     }
 
-    fn resolve_command(command: String) -> Option<ResolvedCommand> {
+    fn resolve_command(&mut self, command: String) -> Option<ResolvedCommand> {
         let tokens: Vec<&str> = command.split(' ').collect();
         match tokens[0] {
             "q" | "quit" => Some(ResolvedCommand::Editor(EditorCommand::Quit)),
 
+            "logs" => { self.command_expanded = true; None },
+
             // We want to split accross the opposite direction since
             // splitting adds another window on the 'direction' axis.
             "vsplit" => Some(ResolvedCommand::Editor(EditorCommand::OpenWindow {
-                display: WindowPaneType::Popup,
+                display: WindowPaneType::Popup(50, 50),
                 window: Box::new(WindowSelect::new(WindowPaneType::Direction {
                     direction: Direction::Horizontal,
                 })),
             })),
 
             "hsplit" => Some(ResolvedCommand::Editor(EditorCommand::OpenWindow {
-                display: WindowPaneType::Popup,
+                display: WindowPaneType::Popup(50, 50),
                 window: Box::new(WindowSelect::new(WindowPaneType::Direction {
                     direction: Direction::Vertical,
                 })),
             })),
+
+            "cr" | "channelrack" => Some(ResolvedCommand::Editor(EditorCommand::OpenWindow {
+                display: WindowPaneType::Popup(75, 50),
+                window: Box::new(ChannelRack::new())
+            })),
+
 
             // TODO: Clearly not good
             "theme" => Some(ResolvedCommand::Editor(EditorCommand::Theme(
@@ -302,21 +317,18 @@ impl Input {
                 self.clear_command();
                 self.mode = Mode::Normal;
 
-                Some(InputAction::Command(cmd))
+                return Some(InputAction::Command(cmd));
             }
 
             KeyCode::Char(c) => {
                 self.command_buffer.insert(self.command_cursor, c);
                 self.command_cursor += 1;
-                None
             }
 
             KeyCode::Delete => {
                 if (0..self.command_buffer.len()).contains(&self.command_cursor) {
                     self.command_buffer.remove(self.command_cursor);
                 }
-
-                None
             }
 
             KeyCode::Backspace => {
@@ -327,21 +339,19 @@ impl Input {
                     self.clear_command();
                     self.mode = Mode::Normal;
                 }
-
-                None
             }
 
             KeyCode::Left => {
                 self.command_cursor = self.command_cursor.saturating_sub(1);
-                None
             }
 
             KeyCode::Right => {
                 self.command_cursor = (self.command_cursor + 1).min(self.command_buffer.len());
-                None
             }
 
-            _ => None,
+            _ => (),
         }
+
+        None
     }
 }

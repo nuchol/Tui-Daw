@@ -1,4 +1,5 @@
-use std::sync::Mutex;
+use std::{collections::VecDeque, sync::Mutex};
+use chrono::{DateTime, Local};
 
 #[derive(Clone, Copy)]
 pub enum LogLevel {
@@ -8,23 +9,39 @@ pub enum LogLevel {
 }
 
 const HIST_LEN: usize = 1024;
-static LOGS: Mutex<[Option<(String, LogLevel)>; HIST_LEN]> = Mutex::new([const { None }; HIST_LEN]);
-static LOG_INDEX: Mutex<usize> = Mutex::new(0);
 
-pub fn log(message: impl Into<String>, level: LogLevel) {
-    let mut data = LOGS.lock().unwrap();
-    let mut index = LOG_INDEX.lock().unwrap();
-    if *index >= HIST_LEN { *index = 0; } else { *index += 1; }
-    data[*index] = Some((message.into(), level));
+#[derive(Clone)]
+pub struct LogData {
+    pub msg: String,
+    pub level: LogLevel,
+    pub timestamp: DateTime<Local>
 }
 
-pub fn current() -> Option<(String, LogLevel)> {
-    let data = LOGS.lock().unwrap();
-    let index = LOG_INDEX.lock().unwrap();
-    data[*index].clone()
+impl LogData {
+    pub fn new(msg: String, level: LogLevel, timestamp: DateTime<Local>) -> Self {
+        Self { msg, level, timestamp}
+    }
+}
+
+static LOGS: Mutex<VecDeque<LogData>> = Mutex::new(VecDeque::new());
+
+pub fn log(message: impl Into<String>, level: LogLevel) {
+    let mut logs = LOGS.lock().unwrap();
+    if logs.len() == HIST_LEN { logs.pop_front(); }
+    logs.push_back(LogData::new(message.into(), level, Local::now()));
+}
+
+pub fn last() -> Option<LogData> {
+    let logs = LOGS.lock().unwrap();
+    logs.iter().last().cloned()
+}
+
+pub fn with_logs<R>(f: impl FnOnce(&VecDeque<LogData>) -> R) -> R {
+    let logs = LOGS.lock().unwrap();
+    f(&logs)
 }
 
 pub fn clear_log() {
-    let mut data = LOGS.lock().unwrap();
-    *data = [const { None }; HIST_LEN];
+    let mut logs = LOGS.lock().unwrap();
+    *logs = VecDeque::new();
 }

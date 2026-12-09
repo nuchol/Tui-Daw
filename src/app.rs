@@ -95,7 +95,7 @@ impl App {
             EditorCommand::OpenWindow { display, window } => {
                 self.windows.pop_popup();
                 match display {
-                    WindowPaneType::Popup => { self.windows.push_popup(window); }
+                    WindowPaneType::Popup(sx, sy) => { self.windows.push_popup(window, (sx, sy)); }
                     WindowPaneType::Direction { direction } => {
                         self.windows.split_current_window(direction, window);
                     }
@@ -150,7 +150,7 @@ impl App {
         
         let ctx = ViewCtx { theme: &self.theme, project: &self.current_project };
 
-        CommandLine::render(frame, base_layout[1], &self.input, ctx);
         self.windows.render_layout(frame, base_layout[0], ctx);
+        CommandLine::render(frame, base_layout[1], &self.input, ctx);
     }
 }

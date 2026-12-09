@@ -70,9 +70,8 @@ impl WindowSelect {
 }
 
 impl Window for WindowSelect {
-    fn title(&self) -> &str {
-        " New Window "
-    }
+    fn title(&self) -> &str { " New Window " }
+
     fn render(&mut self,
         frame: &mut Frame,
         area: Rect,

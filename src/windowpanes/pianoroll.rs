@@ -250,13 +250,7 @@ impl Window for PianoRoll {
         area: Rect,
         focused: bool,
         ctx: ViewCtx
-    ) {
-        frame.render_stateful_widget(
-            PianoRollWidget::new(ctx),
-            area,
-            self,
-        );
-    }
+    ) { frame.render_stateful_widget(PianoRollWidget::new(ctx), area, self); }
     
     fn handle_universal(&mut self, cmd: UniversalCommand, ctx: ViewCtx) {
         let ticks_per_cell = (self.ticks_per_beat / self.cells_per_beat as u32) as i32;

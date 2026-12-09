@@ -55,6 +55,10 @@
     bold = true
     italic = true
 
+[group.Hint]
+    fg = "p:blue"
+    bold = true
+
 [group.ModeNormal]
     fg = "p:mantle"
     bg = "p:blue"

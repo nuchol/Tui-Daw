@@ -10,7 +10,8 @@ use ratatui::{
     EnumCount, EnumIter, EnumString, Display)]
 pub enum ThemeKey {
     // Global
-    Normal, NormalFloat, StatusLine, StatusLineNC, ErrorMsg, WarnMsg, Cursor,
+    Normal, NormalFloat, StatusLine, StatusLineNC,
+    ErrorMsg, WarnMsg, Hint, Cursor,
     // Float
     FloatBorder, FloatBorderNC, FloatTitle, FloatTitleNC, FloatFooter,
     // Modes

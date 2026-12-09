@@ -3,11 +3,12 @@ use ratatui::{
     layout::Rect,
     style::{Color, Style},
     text::{Line, Span},
-    widgets::Paragraph
+    widgets::{Clear, Paragraph}
 };
 
 use crate::{
-    input::{Input, Mode}, log, model::viewctx::ViewCtx, theme::{ResolvedTheme, ThemeKey}
+    input::{Input, Mode}, log, log::LogData,
+    model::viewctx::ViewCtx, theme::{ResolvedTheme, ThemeKey}
 };
 
 pub struct CommandLine;
@@ -18,10 +19,33 @@ impl CommandLine {
         input: &Input,
         ctx: ViewCtx,
     ) {
-        frame.render_widget(Paragraph::new(
-            Self::format_line(input, area.width, ctx.theme)),
-            area,
-        );
+        if !input.command_expanded {
+            frame.render_widget(Paragraph::new(
+                Self::format_line(input, area.width, ctx.theme)),
+                area,
+            );
+        } else {
+            log::with_logs(|logs| {
+                let num_logs = logs.len().min(frame.area().height.saturating_sub(1).into()) as u16;
+                let overlay = Rect {
+                    x: area.x,
+                    y: area.bottom().saturating_sub(num_logs + 1),
+                    width: area.width,
+                    height: num_logs + 1,
+                };
+                let mut lines: Vec<Line> = logs.iter().rev().take(num_logs as usize)
+                    .map(|l| Line::from(Self::style_log(l, ctx.theme, true)))
+                    .collect();
+
+                lines.push(Line::styled(
+                    "Press any key to continue",
+                    ctx.theme.get(ThemeKey::Hint)
+                ));
+
+                frame.render_widget(Clear, overlay);
+                frame.render_widget(Paragraph::new(lines), overlay);
+            });
+        }
     }
 
     fn format_line<'a>(
@@ -38,8 +62,8 @@ impl CommandLine {
                 theme
             ),
 
-            _ => vec![match log::current() {
-                Some((msg, level)) => Self::get_log(msg, level, theme),
+            _ => vec![match log::last() {
+                Some(data) => Self::style_log(&data, theme, false),
                 None => Span::default(),
             }],
         };
@@ -78,16 +102,27 @@ impl CommandLine {
         ]
     }
 
-    fn get_log(
-        msg: String,
-        level: log::LogLevel,
+    fn style_log(
+        data: &LogData,
         theme: &ResolvedTheme,
+        timestamp: bool
     ) -> Span<'static> {
-        Span::styled(msg, match level {
+        let style = match data.level {
             log::LogLevel::INFO => theme.get(ThemeKey::Normal),
             log::LogLevel::WARN => theme.get(ThemeKey::WarnMsg),
             log::LogLevel::ERROR => theme.get(ThemeKey::ErrorMsg),
-        })
+        };
+
+        let msg = if timestamp {
+            format!("{}: {}",
+                data.timestamp.format("%H:%M:%S"),
+                data.msg
+            )
+        } else {
+            data.msg.clone()
+        };
+
+        Span::styled(msg, style)
     }
 
     fn get_mode<'a>(

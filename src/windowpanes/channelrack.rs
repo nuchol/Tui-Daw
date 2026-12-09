@@ -1,7 +1,9 @@
 use ratatui::{
     Frame,
-    layout::Rect,
     crossterm::event::KeyCode,
+    layout::Rect,
+    widgets::StatefulWidget,
+    prelude::Buffer
 };
 
 use crate::{
@@ -34,15 +36,14 @@ impl Window for ChannelRack {
         focused: bool,
         ctx: ViewCtx
     ) {
-
+        frame.render_stateful_widget(ChannelRackWidget::new(ctx), area, self);
     }
     
     fn handle_universal(&mut self, cmd: UniversalCommand, ctx: ViewCtx) {
         match cmd {
             UniversalCommand::Horizontal { count, dir } => (),
             UniversalCommand::Vertical { count, dir } => (),
-            UniversalCommand::Next { count, dir } => {
-            },
+            UniversalCommand::Next { count, dir } => (),
 
             _ => ()
         }
@@ -52,6 +53,7 @@ impl Window for ChannelRack {
         match cmd {
             LocalCommand::KeyPress { count, key } => {
                 match key {
+                    // TODO: TEMP
                     KeyCode::Enter => {
                         log("Adding channel", LogLevel::INFO);
                         Some(EditorCommand::Project(self.add_channel(ctx)))
@@ -65,3 +67,20 @@ impl Window for ChannelRack {
         }
     }
 }
+
+// TODO:
+pub struct ChannelRackWidget;
+impl ChannelRackWidget {
+    pub fn new(ctx: ViewCtx) -> Self {
+        Self
+    }
+}
+
+impl StatefulWidget for ChannelRackWidget {
+    type State = ChannelRack;
+
+    fn render(self, area: Rect, buf: &mut Buffer, state: &mut Self::State) {
+        
+    }
+}
+

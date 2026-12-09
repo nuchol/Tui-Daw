@@ -4,8 +4,8 @@ use crate::input::{EditorCommand, LocalCommand, UniversalCommand};
 use crate::model::viewctx::ViewCtx;
 use crate::theme::ResolvedTheme;
 use crate::windowpanes::splashscreen::SplashScreen;
-use ratatui::widgets::Clear;
 use ratatui::{
+    widgets::Clear,
     layout::{ Rect, Direction, Layout, Constraint },
     Frame,
 };
@@ -35,8 +35,13 @@ pub enum LayoutNode {
 
 #[derive(Clone, Copy)]
 pub enum WindowPaneType {
-    Popup,
+    Popup(u16, u16),
     Direction { direction: Direction },
+}
+
+struct PopupMetadata {
+    id: usize,
+    dim: (u16, u16) // % of screen
 }
 
 pub struct WindowManager {
@@ -44,7 +49,7 @@ pub struct WindowManager {
     windows: HashMap<usize, Box<dyn Window>>,
     layout_tree: LayoutNode,
     last_window_id: usize,
-    popup_stack: Vec<usize>,
+    popup_stack: Vec<PopupMetadata>,
 }
 
 impl WindowManager {
@@ -76,14 +81,14 @@ impl WindowManager {
         }
     }
 
-    pub fn push_popup(&mut self, window: Box<dyn Window>) {
+    pub fn push_popup(&mut self, window: Box<dyn Window>, dim: (u16, u16)) {
         let id = self.push_window(window);
-        self.popup_stack.push(id);
+        self.popup_stack.push(PopupMetadata { id, dim });
     }
 
     pub fn pop_popup(&mut self) -> Option<usize> {
-        if let Some(id) = self.popup_stack.pop() {
-            self.remove_window(id)
+        if let Some(data) = self.popup_stack.pop() {
+            self.remove_window(data.id)
         } else {
             None
         }
@@ -134,9 +139,14 @@ impl WindowManager {
     }
 
     pub fn render_layout(&mut self, frame: &mut Frame, area: Rect, ctx: ViewCtx) {
-        let popup_id = self.popup_stack.last().copied();
-        let focused = popup_id.or(self.focused);
+        let popup_data = self.popup_stack.last();
+        let focused = if let Some(data) = popup_data {
+            Some(data.id)
+        } else {
+            self.focused
+        };
 
+        // Render tiled windows
         frame.render_widget(Clear, area);
         Self::do_render_layout(
             frame,
@@ -147,16 +157,18 @@ impl WindowManager {
             ctx,
         );
 
+        // Render popups
         if self.popup_stack.is_empty() { return; }
+        if let Some(data) = popup_data {
+            let popup = self.windows.get_mut(&data.id).unwrap();
 
-        let popup = self.windows.get_mut(&popup_id.unwrap()).unwrap();
+            let popup_area = ResolvedTheme::centered_rect(data.dim.0, data.dim.1, area);
+            let block = ctx.theme.window_border(popup.title(), focused == Some(data.id));
 
-        let popup_area = ResolvedTheme::centered_rect(50, 50, area);
-        let block = ctx.theme.window_border(popup.title(), focused == popup_id);
-
-        frame.render_widget(Clear, popup_area);
-        frame.render_widget(&block, popup_area);
-        popup.render(frame, block.inner(popup_area), true, ctx);
+            frame.render_widget(Clear, popup_area);
+            frame.render_widget(&block, popup_area);
+            popup.render(frame, block.inner(popup_area), true, ctx);
+        }
     }
 
     fn do_render_layout(
@@ -215,8 +227,12 @@ impl WindowManager {
     }
 
     pub fn get_focused_mut(&mut self) -> Option<&mut Box<dyn Window>> {
-        let window_id = self.popup_stack.last();
-        let focused = window_id.copied().or(self.focused);
+        let popup_data = self.popup_stack.last();
+        let focused = if let Some(data) = popup_data {
+            Some(data.id)
+        } else {
+            self.focused
+        };
 
         if let Some(id) = focused {
             let window = self.windows.get_mut(&id).unwrap();

@@ -2,6 +2,14 @@
 
 ## Features
 
+### [Playlist](https://www.image-line.com/fl-studio-learning/fl-studio-online-manual/html/playlist.htm) & [Channel Rack](https://www.image-line.com/fl-studio-learning/fl-studio-online-manual/html/channelrack.htm)
+- The channel rack will be in charge of creating new channels and assigning them
+  instruments.
+- The playlist will show the channels. A single channel can only have one entry
+  in the playlist. Patterns are simply collections of data. Any channel can play
+  any playlist. The playlist will not be able to change the channel instrument.
+  It may change the mute, solo, gain, pan etc properties.
+
 ### Piano Roll
 
 #### Todos
@@ -160,5 +168,3 @@
       returns the cursor unchanged — it is not a motion (`:171`)
 - `max_duration` never shrinks when notes are deleted, so the backwards scan
       in `note_index_at_cursor` grows monotonically slower
-
-### Audio Engine
