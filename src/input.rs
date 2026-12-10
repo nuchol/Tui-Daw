@@ -124,6 +124,7 @@ pub struct Input {
     pub command_buffer: String,
     pub command_cursor: usize,
     pub command_expanded: bool,
+    pub command_offset: usize,
 }
 
 impl Input {
@@ -177,7 +178,16 @@ impl Input {
 
             self.resolve_action(action)
         } else {
-            self.command_expanded = false;
+            match key {
+                KeyCode::Up   | KeyCode::Char('k') => self.command_offset += 1,
+                KeyCode::Down | KeyCode::Char('j') => self.command_offset = self.command_offset.saturating_sub(1),
+                
+                _ => {
+                    self.command_expanded = false;
+                    self.command_offset = 0;
+                },
+            };
+
             None
         }
     }

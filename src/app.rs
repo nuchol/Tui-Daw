@@ -41,6 +41,11 @@ impl App {
         let engine = AudioEngine::new(BLOCK_SIZE, MAX_TRACKS);
         let current_project = Project::new(engine.get_sample_rate());
 
+        // TODO: TEST
+        for n in 0..200 {
+            log::log(format!("Log: {}", n), log::LogLevel::WARN);
+        }
+
         Self {
             running: true,
             input: Input::default(),
@@ -151,6 +156,6 @@ impl App {
         let ctx = ViewCtx { theme: &self.theme, project: &self.current_project };
 
         self.windows.render_layout(frame, base_layout[0], ctx);
-        CommandLine::render(frame, base_layout[1], &self.input, ctx);
+        CommandLine::render(frame, base_layout[1], &mut self.input, ctx);
     }
 }

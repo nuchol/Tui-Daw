@@ -16,7 +16,7 @@ impl CommandLine {
     pub fn render(
         frame: &mut Frame,
         area: Rect,
-        input: &Input,
+        input: &mut Input,
         ctx: ViewCtx,
     ) {
         if !input.command_expanded {
@@ -26,14 +26,20 @@ impl CommandLine {
             );
         } else {
             log::with_logs(|logs| {
-                let num_logs = logs.len().min(frame.area().height.saturating_sub(1).into()) as u16;
+                let num_logs = logs.len().min(frame.area().height.saturating_sub(1).into());
                 let overlay = Rect {
                     x: area.x,
-                    y: area.bottom().saturating_sub(num_logs + 1),
+                    y: area.bottom().saturating_sub(num_logs as u16 + 1),
                     width: area.width,
-                    height: num_logs + 1,
+                    height: num_logs as u16 + 1,
                 };
-                let mut lines: Vec<Line> = logs.iter().rev().take(num_logs as usize)
+
+                let max_offset = logs.len() - num_logs;
+                input.command_offset = input.command_offset.min(max_offset);
+                let end = logs.len() - input.command_offset;
+                let start = end - num_logs;
+
+                let mut lines: Vec<Line> = logs.range(start..end)
                     .map(|l| Line::from(Self::style_log(l, ctx.theme, true)))
                     .collect();
 
