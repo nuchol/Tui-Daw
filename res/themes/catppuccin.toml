@@ -148,3 +148,9 @@
 
 [group.PianoRollSubDivSeparator]
     fg = "p:surface0"
+
+[group.ChannelRackActive]
+    fg = "p:green"
+
+[group.ChannelRackDisabled]
+    fg = "p:red"

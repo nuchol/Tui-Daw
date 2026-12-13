@@ -24,6 +24,9 @@ pub enum ThemeKey {
     PianoRollBlackKey, PianoRollWhiteKey,
     PianoRollBlackKeyPressed, PianoRollWhiteKeyPressed,
     PianoRollBarSeparator, PianoRollBeatSeparator, PianoRollSubDivSeparator,
+
+    // Channel Rack
+    ChannelRackActive, ChannelRackDisabled
 }
 
 #[derive(Clone, Default)]

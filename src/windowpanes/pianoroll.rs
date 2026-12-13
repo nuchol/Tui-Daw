@@ -8,9 +8,8 @@ use ratatui::{
 
 use crate::{
     input::{Dir, EditorCommand, LocalCommand, UniversalCommand},
-    log::log,
     model::viewctx::ViewCtx,
-    theme::{ResolvedTheme, ThemeKey},
+    theme::ThemeKey,
     windowpanes::window::Window
 };
 

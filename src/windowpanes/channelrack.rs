@@ -7,11 +7,7 @@ use ratatui::{
 };
 
 use crate::{
-    input::{EditorCommand, LocalCommand, UniversalCommand, ProjectCommand},
-    model::viewctx::ViewCtx,
-    windowpanes::window::Window,
-    log::{log, LogLevel},
-    instruments::synth::{Params, Synth}
+    input::{EditorCommand, LocalCommand, ProjectCommand, UniversalCommand}, instruments::synth::{Params, Synth}, log::{LogLevel, log}, model::viewctx::ViewCtx, theme::ThemeKey, windowpanes::window::Window
 };
 
 pub struct ChannelRack;
@@ -58,7 +54,7 @@ impl Window for ChannelRack {
                         log("Adding channel", LogLevel::INFO);
                         Some(EditorCommand::Project(self.add_channel(ctx)))
                     }
-                
+
                     _ => None
                 }
             }
@@ -68,19 +64,38 @@ impl Window for ChannelRack {
     }
 }
 
-// TODO:
-pub struct ChannelRackWidget;
-impl ChannelRackWidget {
-    pub fn new(ctx: ViewCtx) -> Self {
-        Self
+pub struct ChannelRackWidget<'a> {
+    ctx: ViewCtx<'a>,
+}
+
+impl<'a> ChannelRackWidget<'a> {
+    pub fn new(ctx: ViewCtx<'a>) -> Self {
+        Self { ctx }
     }
 }
 
-impl StatefulWidget for ChannelRackWidget {
+impl StatefulWidget for ChannelRackWidget<'_> {
     type State = ChannelRack;
 
     fn render(self, area: Rect, buf: &mut Buffer, state: &mut Self::State) {
-        
+        for (y, ch) in self.ctx.project.channels().iter().enumerate() {
+            // let mut line = String::new();
+            //
+            // line.push_str(if ch.active() { " " } else { " " });
+            let (active_char, theme) = if ch.active() {
+                ('󰝥', ThemeKey::ChannelRackActive)
+            } else {
+                ('󰝦', ThemeKey::ChannelRackDisabled)
+            };
+
+            buf[(area.x, area.y + y as u16)]
+                .set_style(self.ctx.theme.get(theme))
+                .set_char(active_char);
+
+            buf[(area.x + 2, area.y + y as u16)]
+                .set_style(self.ctx.theme.get(ThemeKey::Normal))
+                .set_char('0');
+        }
     }
 }
 
