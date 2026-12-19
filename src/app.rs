@@ -124,8 +124,7 @@ impl App {
 
                 let id = self.current_project.next_track_id();
 
-                let ch = Channel::new(id);
-                self.current_project.new_channel(ch);
+                self.current_project.new_channel(Channel::new(id));
                 self.engine.add_track(id, Box::new(track));
             }
 

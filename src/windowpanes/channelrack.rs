@@ -1,14 +1,16 @@
-use ratatui::{
-    Frame,
-    crossterm::event::KeyCode,
-    layout::Rect,
-    widgets::StatefulWidget,
-    prelude::Buffer
-};
+use ratatui::text::{Line, Span};
+use ratatui::Frame;
+use ratatui::crossterm::event::KeyCode;
+use ratatui::layout::Rect;
+use ratatui::widgets::StatefulWidget;
+use ratatui::prelude::Buffer;
 
-use crate::{
-    input::{EditorCommand, LocalCommand, ProjectCommand, UniversalCommand}, instruments::synth::{Params, Synth}, log::{LogLevel, log}, model::viewctx::ViewCtx, theme::ThemeKey, windowpanes::window::Window
-};
+use crate::input::{EditorCommand, LocalCommand, ProjectCommand, UniversalCommand};
+use crate::instruments::synth::{Params, Synth};
+use crate::log::{LogLevel, log};
+use crate::model::viewctx::ViewCtx;
+use crate::theme::ThemeKey;
+use crate::windowpanes::window::Window;
 
 pub struct ChannelRack;
 impl ChannelRack {
@@ -78,23 +80,31 @@ impl StatefulWidget for ChannelRackWidget<'_> {
     type State = ChannelRack;
 
     fn render(self, area: Rect, buf: &mut Buffer, state: &mut Self::State) {
-        for (y, ch) in self.ctx.project.channels().iter().enumerate() {
-            // let mut line = String::new();
-            //
-            // line.push_str(if ch.active() { " " } else { " " });
-            let (active_char, theme) = if ch.active() {
+        let normal = self.ctx.theme.get(ThemeKey::Normal);
+
+        for (i, ch) in self.ctx.project.channels().iter().enumerate() {
+            // don't draw past the bottom of the area
+            if i as u16 >= area.height {
+                break;
+            }
+            let y = area.y + i as u16;
+
+            let (active_char, active_key) = if ch.active() {
                 ('󰝥', ThemeKey::ChannelRackActive)
             } else {
                 ('󰝦', ThemeKey::ChannelRackDisabled)
             };
 
-            buf[(area.x, area.y + y as u16)]
-                .set_style(self.ctx.theme.get(theme))
-                .set_char(active_char);
+            let line = Line::from(vec![
+                Span::styled(format!("{active_char} "), self.ctx.theme.get(active_key)),
+                Span::styled(format!("Pan:{:+.2} ", ch.pan()), normal),
+                Span::styled(format!("V:{:>3}% ", (ch.volume() * 100.0).round() as u16), normal),
+                Span::styled(ch.name().to_string(), normal),
+                // more data later, e.g.:
+                // Span::styled(format!(" {}", ch.instrument_kind()), dim),
+            ]);
 
-            buf[(area.x + 2, area.y + y as u16)]
-                .set_style(self.ctx.theme.get(ThemeKey::Normal))
-                .set_char('0');
+            buf.set_line(area.x, y, &line, area.width);
         }
     }
 }

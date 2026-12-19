@@ -12,7 +12,7 @@ impl Track {
     pub fn new(instrument: Box<dyn Instrument>, buf_size: usize) -> Self {
         Self {
             instrument,
-            gain: 0.0,
+            gain: 0.8,
             pan: 0.0,
             buffer: vec![0.0; buf_size],
             effects: Vec::new(),

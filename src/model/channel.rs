@@ -2,6 +2,9 @@ pub struct Channel {
     active: bool,
     muted: bool,
     soloed: bool,
+    volume: f32,
+    pan: f32,
+
     track_id: u32,
     name: String,
 }
@@ -12,6 +15,9 @@ impl Channel {
             active: true,
             muted: false,
             soloed: false,
+            volume: 0.8,
+            pan: 0.0,
+
             track_id,
             name: format!("Placeholder track {}", track_id.to_string()),
         }
@@ -37,6 +43,14 @@ impl Channel {
 
     pub fn name(&self) -> &str {
         &self.name
+    }
+
+    pub fn volume(&self) -> f32 {
+        self.volume
+    }
+
+    pub fn pan(&self) -> f32 {
+        self.pan
     }
 
 }
