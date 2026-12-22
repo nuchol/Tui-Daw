@@ -1,3 +1,4 @@
+use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use ratatui::Frame;
 use ratatui::crossterm::event::KeyCode;
@@ -66,11 +67,25 @@ impl Window for Playlist {
 
 pub struct PlaylistWidget<'a> {
     ctx: ViewCtx<'a>,
+
+    mute_style: Style,
+    solo_style: Style,
+    divider_style: Style,
+    data_text_style: Style,
+    disabled_style: Style,
 }
 
 impl<'a> PlaylistWidget<'a> {
     pub fn new(ctx: ViewCtx<'a>) -> Self {
-        Self { ctx }
+        Self {
+            ctx,
+
+            mute_style: ctx.theme.get(ThemeKey::PlaylistMute),
+            solo_style: ctx.theme.get(ThemeKey::PlaylistSolo),
+            divider_style: ctx.theme.get(ThemeKey::PlaylistDivider),
+            data_text_style: ctx.theme.get(ThemeKey::PlaylistDataText),
+            disabled_style: ctx.theme.get(ThemeKey::PlaylistTrackDisabled),
+        }
     }
 
     fn render_track_info(&self, area: Rect, buf: &mut Buffer, state: &mut Playlist) {
@@ -88,23 +103,32 @@ impl<'a> PlaylistWidget<'a> {
                 Span::styled(ch.name().to_string(), normal),
             ]);
 
-            buf.set_line(area.x, area.y + y, &title_line, area.width);
+            if buf.area().height <= area.y + y { return }
+            buf.set_line(area.x + 1, area.y + y, &title_line, area.width);
             y += 1;
 
             let modifier_line = Line::from(vec![
-                Span::styled(" M  ", self.ctx.theme.get(active_key)),
-                Span::styled("S", self.ctx.theme.get(active_key)),
+                Span::styled(" M  ", self.mute_style),
+                Span::styled("S", self.solo_style),
             ]);
 
-            buf.set_line(area.x, area.y + y, &modifier_line, area.width);
+            if buf.area().height <= area.y + y { return }
+            buf.set_line(area.x + 1, area.y + y, &modifier_line, area.width);
             y += 1;
 
             let volume_line = Line::from(vec![
-                Span::styled(format!("V:{:>3}%    ", (ch.volume() * 100.0).round() as u16), normal),
-                Span::styled(format!("Pan:{:+.2}", ch.pan()), normal),
+                Span::styled(format!("V:{:>3}%    ", (ch.volume() * 100.0).round() as u16), self.data_text_style),
+                Span::styled(format!("Pan:{:+.2}", ch.pan()), self.data_text_style),
             ]);
 
-            buf.set_line(area.x, area.y + y, &volume_line, area.width);
+            if buf.area().height <= area.y + y { return }
+            buf.set_line(area.x + 1, area.y + y, &volume_line, area.width);
+            y += 1;
+
+            let divider = Line::styled("─".repeat(area.width as usize), self.divider_style);
+
+            if buf.area().height <= area.y + y { return }
+            buf.set_line(area.x, area.y + y, &divider, area.width);
             y += 1;
         }
     }
@@ -114,10 +138,9 @@ impl StatefulWidget for PlaylistWidget<'_> {
     type State = Playlist;
 
     fn render(self, area: Rect, buf: &mut Buffer, state: &mut Self::State) {
-        let track_width = 40;
+        let track_width = 20;
 
         let track_area = Rect {
-            x: area.x + 1,
             width: track_width,
             ..area
         };

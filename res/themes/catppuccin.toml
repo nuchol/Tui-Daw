@@ -154,3 +154,18 @@
 
 [group.ChannelRackDisabled]
     fg = "p:red"
+
+[group.PlaylistMute]
+    fg = "p:red"
+
+[group.PlaylistSolo]
+    fg = "p:yellow"
+
+[group.PlaylistDivider]
+    fg = "p:surface0"
+
+[group.PlaylistDataText]
+    fg = "p:surface2"
+
+[group.PlaylistTrackDisabled]
+    fg = "p:red"
