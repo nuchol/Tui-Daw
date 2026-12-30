@@ -1,4 +1,4 @@
-use crate::model::channel::{self, Channel};
+use crate::model::channel::Channel;
 
 pub struct Project {
     title: String,
@@ -12,7 +12,7 @@ pub struct Project {
 impl Project {
     pub fn new(sample_rate: f32) -> Self {
         Self {
-            title: String::from("Untitled Project"),
+            title: String::from("Untitled"),
             bpm: 120,
             sample_rate,
             channels: Vec::new(),

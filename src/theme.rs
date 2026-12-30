@@ -28,7 +28,7 @@ pub enum ThemeKey {
     ChannelRackActive, ChannelRackDisabled,
     // Playlist
     PlaylistMute, PlaylistSolo, PlaylistDivider, PlaylistDataText,
-    PlaylistTrackDisabled
+    PlaylistTrackDisabled, PlaylistBarSeparator, PlaylistAddStyle
 }
 
 #[derive(Clone, Default)]

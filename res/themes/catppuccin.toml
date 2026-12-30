@@ -169,3 +169,10 @@
 
 [group.PlaylistTrackDisabled]
     fg = "p:red"
+
+[group.PlaylistBarSeparator]
+    fg = "p:surface0"
+
+[group.PlaylistAddStyle]
+    fg = "p:surface2"
+    italic = true

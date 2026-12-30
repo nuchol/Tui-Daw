@@ -279,7 +279,7 @@ impl Input {
     fn resolve_command(&mut self, command: String) -> Option<ResolvedCommand> {
         let tokens: Vec<&str> = command.split(' ').collect();
         match tokens[0] {
-            "q" | "quit" => Some(ResolvedCommand::Editor(EditorCommand::Quit)),
+            "qa" | "quit" => Some(ResolvedCommand::Editor(EditorCommand::Quit)),
 
             "logs" => { self.command_expanded = true; None },
 

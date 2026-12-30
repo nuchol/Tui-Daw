@@ -19,7 +19,7 @@ impl Channel {
             pan: 0.0,
 
             track_id,
-            name: format!("Placeholder track {}", track_id.to_string()),
+            name: format!("Track {}", track_id.to_string()),
         }
     }
 
